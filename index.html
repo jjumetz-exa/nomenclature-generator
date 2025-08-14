@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Générateur de Nomenclature</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap');
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background-color: #f9fafb;
+    margin: 0; padding: 0;
+    color: #1e293b;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  .container {
+    max-width: 720px;
+    margin: 50px auto;
+    background: white;
+    padding: 30px 40px;
+    border-radius: 14px;
+    box-shadow: 0 10px 20px rgb(0 0 0 / 0.08);
+  }
+  h1 {
+    text-align: center;
+    font-weight: 600;
+    color: #2563eb;
+    margin-bottom: 28px;
+    font-size: 1.9rem;
+  }
+  label {
+    display: block;
+    font-weight: 600;
+    margin-top: 18px;
+    color: #334155;
+  }
+  select, input[type="text"] {
+    width: 100%;
+    padding: 10px 14px;
+    margin-top: 6px;
+    border-radius: 10px;
+    border: 1.8px solid #cbd5e1;
+    font-size: 1rem;
+    color: #334155;
+    transition: border-color 0.25s ease;
+  }
+  select:focus, input[type="text"]:focus {
+    outline: none;
+    border-color: #2563eb;
+    box-shadow: 0 0 6px #93c5fd88;
+  }
+  .buttons {
+    margin-top: 30px;
+    display: flex;
+    justify-content: center;
+    gap: 14px;
+  }
+  button {
+    background-color: #2563eb;
+    color: white;
+    font-weight: 600;
+    font-size: 1rem;
+    border: none;
+    border-radius: 10px;
+    padding: 12px 26px;
+    cursor: pointer;
+    user-select: none;
+    transition: background-color 0.3s ease;
+  }
+  button:hover:not(:disabled) {
+    background-color: #1e40af;
+  }
+  button:disabled {
+    background-color: #94a3b8;
+    cursor: default;
+  }
+  #copyBtn {
+    background-color: #16a34a;
+  }
+  #copyBtn:hover:not(:disabled) {
+    background-color: #15803d;
+  }
+  #resetBtn {
+    background-color: #f97316;
+  }
+  #resetBtn:hover:not(:disabled) {
+    background-color: #c2410c;
+  }
+  #result {
+    margin-top: 30px;
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: #1e293b;
+    text-align: center;
+    user-select: all;
+    padding: 16px 10px;
+    border: 2px solid transparent;
+    border-radius: 12px;
+    background-color: #e0e7ff;
+    min-height: 40px;
+    word-break: break-word;
+  }
+  #result.error {
+    color: #dc2626;
+    border-color: #f87171;
+    background-color: #fee2e2;
+  }
+
+  /* Conteneurs pour selects + boutons */
+  .selectContainer {
+    position: relative;
+    margin-top: 10px;
+  }
+  .selectContainer button {
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 1.25rem;
+    padding: 0 8px;
+    border-radius: 8px;
+    background: transparent;
+    color: #2563eb;
+    border: none;
+    cursor: pointer;
+    user-select: none;
+    transition: color 0.3s ease;
+  }
+  .selectContainer button:hover {
+    color: #1e40af;
+  }
+  .selectContainer button.btnEdit {
+    right: 40px;
+  }
+
+  /* Modal ajout/édition option */
+  #modalOption, #modalEditOptions {
+    display: none;
+    position: fixed;
+    top: 0; left: 0; right:0; bottom:0;
+    background: rgba(0,0,0,0.4);
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+  }
+  #modalOption > div, #modalEditOptions > div {
+    background: white;
+    border-radius: 14px;
+    padding: 24px 32px;
+    box-shadow: 0 8px 24px rgb(0 0 0 / 0.25);
+    max-width: 520px;
+    width: 90vw;
+    max-height: 80vh;
+    overflow-y: auto;
+  }
+  #modalOption h2, #modalEditOptions h2 {
+    margin-top: 0;
+    font-weight: 700;
+    font-size: 1.3rem;
+    color: #2563eb;
+    margin-bottom: 18px;
+  }
+  #modalOption form > div {
+    margin-bottom: 16px;
+  }
+  #modalOption label {
+    margin-top: 0;
+  }
+  #modalOption input[type="text"] {
+    width: 100%;
+    padding: 10px 14px;
+    border: 1.8px solid #cbd5e1;
+    border-radius: 10px;
+    font-size: 1rem;
+    transition: border-color 0.25s ease;
+  }
+  #modalOption input[type="text"]:focus {
+    outline: none;
+    border-color: #2563eb;
+    box-shadow: 0 0 6px #93c5fd88;
+  }
+  #modalOption .modalButtons {
+    display: flex;
+    justify-content: flex-end;
+    gap: 14px;
+    margin-top: 20px;
+  }
+  #modalOption button {
+    font-size: 1rem;
+    padding: 10px 20px;
+    border-radius: 10px;
+  }
+  #modalOption button[type="submit"] {
+    background-color: #2563eb;
+    color: white;
+    border: none;
+  }
+  #modalOption button[type="submit"]:hover {
+    background-color: #1e40af;
+  }
+  #modalOption button.cancelBtn {
+    background-color: #f87171;
+    border: none;
+    color: white;
+  }
+  #modalOption button.cancelBtn:hover {
+    background-color: #dc2626;
+  }
+
+  /* Modal édition options */
+  #modalEditOptions .optionItem {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 14px;
+  }
+  #modalEditOptions .optionLabel,
+  #modalEditOptions .optionAbbr {
+    flex: 1;
+    padding: 8px 14px;
+    font-size: 1rem;
+    border: 1.6px solid #cbd5e1;
+    border-radius: 10px;
+    font-weight: 500;
+    color: #334155;
+  }
+  #modalEditOptions .optionLabel.initial,
+  #modalEditOptions .optionAbbr.initial {
+    background: #f0f4f8;
+    color: #94a3b8;
+    border-style: dashed;
+    user-select: none;
+  }
+  #modalEditOptions .optionActions {
+    display: flex;
+    gap: 8px;
+  }
+  #modalEditOptions .optionActions button {
+    cursor: pointer;
+    background: transparent;
+    border: none;
+    font-size: 1.5rem;
+    line-height: 1;
+    padding: 3px 8px;
+    user-select: none;
+    color: #2563eb;
+    transition: color 0.3s ease;
+  }
+  #modalEditOptions .optionActions button:disabled {
+    opacity: 0.3;
+    cursor: default;
+  }
+  #modalEditOptions .optionActions button:hover:not(:disabled) {
+    color: #1e40af;
+  }
+
+  /* Message d'erreur utilisateur */
+  #userError {
+    color: #dc2626;
+    font-size: 0.875rem;
+    margin-top: 4px;
+    display: none;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <h1>Générateur de Nomenclature</h1>
+
+  <div class="selectContainer" id="entrepriseContainer">
+    <label for="entreprise">Entreprise *</label>
+    <select id="entreprise" required></select>
+    <button type="button" class="btnEdit" title="Modifier/Supprimer options entreprise">✎</button>
+    <button type="button" class="btnAdd" title="Ajouter une option entreprise">+</button>
+  </div>
+
+  <div class="selectContainer" id="villeContainer">
+    <label for="ville">Ville *</label>
+    <select id="ville" required></select>
+    <button type="button" class="btnEdit" title="Modifier/Supprimer options ville">✎</button>
+    <button type="button" class="btnAdd" title="Ajouter une option ville">+</button>
+  </div>
+
+  <div class="selectContainer" id="roleContainer">
+    <label for="role">Rôle *</label>
+    <select id="role" required></select>
+    <button type="button" class="btnEdit" title="Modifier/Supprimer options rôle">✎</button>
+    <button type="button" class="btnAdd" title="Ajouter une option rôle">+</button>
+  </div>
+
+  <div class="selectContainer" id="categorieContainer">
+    <label for="categorie">Catégorie *</label>
+    <select id="categorie" required></select>
+    <button type="button" class="btnEdit" title="Modifier/Supprimer options catégorie">✎</button>
+    <button type="button" class="btnAdd" title="Ajouter une option catégorie">+</button>
+  </div>
+
+  <label for="utilisateur">Utilisateur (lettres uniquement, max 20 caractères)</label>
+  <input type="text" id="utilisateur" maxlength="20" autocomplete="off" />
+  <div id="userError">Caractères invalides (lettres uniquement, max 20)</div>
+
+  <div class="buttons">
+    <button id="copyBtn" disabled>Copier</button>
+    <button id="resetBtn">Reset</button>
+  </div>
+
+  <div id="result">Aperçu nomenclature...</div>
+</div>
+
+<!-- Modal ajout/édition option -->
+<div id="modalOption">
+  <div>
+    <h2 id="modalTitle"></h2>
+    <form id="formOption">
+      <div>
+        <label for="inputOptionLabel">Nom complet :</label>
+        <input type="text" id="inputOptionLabel" required autocomplete="off" />
+      </div>
+      <div id="abbrContainer" style="display:none;">
+        <label for="inputOptionAbbr">Abréviation (1-10 caractères MAJ ou chiffres) :</label>
+        <input type="text" id="inputOptionAbbr" maxlength="10" autocomplete="off" />
+      </div>
+      <div class="modalButtons">
+        <button type="submit">Enregistrer</button>
+        <button type="button" class="cancelBtn">Annuler</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal édition options -->
+<div id="modalEditOptions">
+  <div>
+    <h2 id="editSelectName"></h2>
+    <div id="customOptionsList"></div>
+    <div style="text-align:right; margin-top: 12px;">
+      <button id="btnCloseEdit">Fermer</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const initialOptions = {
+    entreprise: [
+      { label: "Dumon Architecte", abbr: "DUMON" },
+      { label: "Cabinet Ledoux", abbr: "LEDOUX" },
+      { label: "CVS Marketing", abbr: "CVS" },
+      { label: "ACS", abbr: "ACS" },
+      { label: "Solferino", abbr: "SOLFE" },
+      { label: "EPAP", abbr: "EPAP" },
+      { label: "Etincelle", abbr: "ETCL" },
+      { label: "FranceMains", abbr: "FRM" },
+      { label: "SixFeetOver", abbr: "SFO" },
+      { label: "Terre d'Entrepreneurs", abbr: "TDE" },
+      { label: "LEVELS", abbr: "LEVELS" },
+      { label: "Lean Nov", abbr: "LEAN" },
+      { label: "EPAL", abbr: "EPAL" },
+      { label: "Le Peplum", abbr: "PEPLUM" },
+      { label: "LAJAC", abbr: "LAJAC" },
+      { label: "EPICC", abbr: "EPICC" },
+      { label: "Revolt", abbr: "REVOLT" },
+      { label: "3S Transport", abbr: "3S" },
+      { label: "ElecExpo", abbr: "ELEC" },
+      { label: "Exaperf", abbr: "EXAPERF" }
+    ],
+    ville: [
+      "HeninBeaumont","Lille","SaintGermain","Coutiches","Orchies","Vervins","Anzin","Méteren","Nantes",
+      "Lens","Bavay","Roubaix","All","Mitry","Hasnon","LaRochelle","Strasbourg","Aix"
+    ],
+    role: [
+      "Admin", "User", "Root", "Exaperf", "Gestionnaire", "PIN"
+    ],
+    categorie: [
+      { label: "Infrastructure", abbr: "INFRA" },
+      { label: "Hyperviseur", abbr: "PVE" },
+      { label: "Firewall", abbr: "FW" },
+      { label: "Switch", abbr: "SW" },
+      { label: "Point d'Accès", abbr: "PA" },
+      { label: "Services", abbr: "SERVICES" },
+      { label: "VPN", abbr: "VPN" },
+      { label: "Compte Microsoft", abbr: "MICROSOFT" },
+      { label: "Mail", abbr: "MAIL" },
+      { label: "Google", abbr: "GOOGLE" },
+      { label: "Workspace", abbr: "WORKSPACE" },
+      { label: "Admin", abbr: "ADMIN" },
+      { label: "User", abbr: "USER" },
+      { label: "Utilisateurs finaux", abbr: "USER" },
+      { label: "Session Local", abbr: "LOC" },
+      { label: "Session AD", abbr: "AD" },
+      { label: "Divers", abbr: "DIVERS" },
+      { label: "Sauvegardes", abbr: "SAVE" },
+      { label: "NAS", abbr: "NAS" },
+      { label: "NAS Compte BackUp", abbr: "NASBACKUP" },
+      { label: "Récupération", abbr: "RECUP" },
+      { label: "Cybersec", abbr: "CYBERSEC" },
+      { label: "EPP", abbr: "EPP" },
+      { label: "Active Directory", abbr: "AD" },
+      { label: "Virtualisations", abbr: "VM" },
+      { label: "SSH", abbr: "SSH" },
+      { label: "Omada", abbr: "OMADA" },
+      { label: "Nginx Proxy Manager", abbr: "NPM" },
+      { label: "NXFilter", abbr: "NXF" },
+      { label: "Autre", abbr: "AUTRE" }
+    ]
+  };
+
+  const selects = {
+    entreprise: document.getElementById("entreprise"),
+    ville: document.getElementById("ville"),
+    role: document.getElementById("role"),
+    categorie: document.getElementById("categorie"),
+  };
+  const userEl = document.getElementById("utilisateur");
+  const resultEl = document.getElementById("result");
+  const userErrorEl = document.getElementById("userError");
+
+  const modalOption = document.getElementById("modalOption");
+  const modalEditOptions = document.getElementById("modalEditOptions");
+
+  const formOption = document.getElementById("formOption");
+  const inputOptionLabel = document.getElementById("inputOptionLabel");
+  const inputOptionAbbr = document.getElementById("inputOptionAbbr");
+  const abbrContainer = document.getElementById("abbrContainer");
+  const modalTitle = document.getElementById("modalTitle");
+  const editSelectNameEl = document.getElementById("editSelectName");
+  const customOptionsList = document.getElementById("customOptionsList");
+  const btnCloseEdit = document.getElementById("btnCloseEdit");
+
+  let editingSelect = null;
+  let editingOptionIndex = null;
+
+  let dataOptions = {
+    entreprise: JSON.parse(JSON.stringify(initialOptions.entreprise)),
+    ville: [...initialOptions.ville],
+    role: [...initialOptions.role],
+    categorie: JSON.parse(JSON.stringify(initialOptions.categorie))
+  };
+
+  function fillSelects() {
+    fillSelect("entreprise", dataOptions.entreprise, true);
+    fillSelect("ville", dataOptions.ville, false);
+    fillSelect("role", dataOptions.role, false);
+    fillSelect("categorie", dataOptions.categorie, true);
+  }
+  function fillSelect(id, options, hasAbbr) {
+    const sel = selects[id];
+    sel.innerHTML = `<option value="">-- Choisir --</option>`;
+    let sortedOptions = Array.isArray(options) ? [...options] : [];
+    // Trier options alphabétiquement par label ou valeur
+    if (hasAbbr) {
+      sortedOptions.sort((a,b) => a.label.localeCompare(b.label, 'fr', { sensitivity: 'base' }));
+      sortedOptions.forEach(opt => {
+        sel.innerHTML += `<option value="${opt.abbr.toUpperCase()}">${opt.label}</option>`;
+      });
+    } else {
+      sortedOptions.sort((a,b) => a.localeCompare(b, 'fr', { sensitivity: 'base' }));
+      sortedOptions.forEach(opt => {
+        sel.innerHTML += `<option value="${opt}">${opt}</option>`;
+      });
+    }
+  }
+
+  // Validation utilisateur (lettres uniquement, max 20)
+  function validateUserInput(str) {
+    return /^[A-Za-zÀ-ÖØ-öø-ÿ\s\-]{1,20}$/.test(str);
+  }
+
+  // Nettoyer label pour nomenclature (en maj, sans espaces ni -)
+  function cleanLabel(str) {
+    return str.toUpperCase().replace(/[\s\-']/g, "");
+  }
+
+  // Affichage résultat ou erreur
+  function showResult(text, isError=false) {
+    if(isError){
+      resultEl.classList.add("error");
+      resultEl.textContent = text;
+      document.getElementById("copyBtn").disabled = true;
+    } else {
+      resultEl.classList.remove("error");
+      resultEl.textContent = text;
+      document.getElementById("copyBtn").disabled = false;
+    }
+  }
+
+  // Génération nomenclature (ordre: entreprise - ville - role - catégorie - utilisateur)
+  function generateNomenclature() {
+    const entrepriseVal = selects.entreprise.value;
+    if(!entrepriseVal) {
+      showResult("Erreur : Veuillez sélectionner une entreprise.", true);
+      return;
+    }
+    const villeVal = selects.ville.value || "";
+    const roleVal = selects.role.value || "";
+    const categorieVal = selects.categorie.value || "";
+    const userValRaw = userEl.value.trim();
+
+    if(userValRaw && !validateUserInput(userValRaw)) {
+      userErrorEl.style.display = "block";
+      showResult("Erreur : Champ utilisateur invalide.", true);
+      return;
+    }
+    userErrorEl.style.display = "none";
+
+    // Nettoyage & majuscule
+    const villeFinal = villeVal ? cleanLabel(villeVal) : "";
+    const roleFinal = roleVal ? roleVal.toUpperCase() : "";
+    const categorieFinal = categorieVal ? categorieVal.toUpperCase() : "";
+    const userFinal = userValRaw ? userValRaw.toUpperCase() : "";
+
+    // Au moins un autre champ doit être rempli (hors entreprise)
+    if (!villeFinal && !roleFinal && !categorieFinal && !userFinal) {
+      showResult("Erreur : Sélectionnez au moins une ville, rôle, catégorie ou utilisateur.", true);
+      return;
+    }
+
+    const parts = [entrepriseVal.toUpperCase()];
+    if(villeFinal) parts.push(villeFinal);
+    if(roleFinal) parts.push(roleFinal);
+    if(categorieFinal) parts.push(categorieFinal);
+    if(userFinal) parts.push(userFinal);
+
+    showResult(parts.join("-"), false);
+  }
+
+  // Copier résultat dans presse-papiers
+  function copyToClipboard() {
+    const text = resultEl.textContent;
+    if(!text || resultEl.classList.contains("error")) return;
+    navigator.clipboard.writeText(text).then(() => {
+      alert("Nomenclature copiée !");
+    });
+  }
+
+  // Reset form
+  function resetForm() {
+    selects.entreprise.value = "";
+    selects.ville.value = "";
+    selects.role.value = "";
+    selects.categorie.value = "";
+    userEl.value = "";
+    userErrorEl.style.display = "none";
+    showResult("Aperçu nomenclature...", false);
+  }
+
+  // Ouvrir modal ajout option
+  function openModalAddOption(selectKey) {
+    editingSelect = selectKey;
+    editingOptionIndex = null;
+    modalTitle.textContent = `Ajouter une option à "${capitalize(selectKey)}"`;
+    inputOptionLabel.value = "";
+    inputOptionAbbr.value = "";
+    abbrContainer.style.display = (selectKey === "entreprise" || selectKey === "categorie") ? "block" : "none";
+    modalOption.style.display = "flex";
+    inputOptionLabel.focus();
+  }
+  // Ouvrir modal édition options
+  function openModalEditOptions(selectKey) {
+    editingSelect = selectKey;
+    modalEditOptions.style.display = "flex";
+    editSelectNameEl.textContent = `Modifier/Supprimer options "${capitalize(selectKey)}"`;
+    renderCustomOptionsList();
+  }
+  // Fermer modals
+  function closeModal() {
+    modalOption.style.display = "none";
+    modalEditOptions.style.display = "none";
+  }
+
+  // Rendre liste options avec boutons éditer/supprimer
+  function renderCustomOptionsList() {
+    customOptionsList.innerHTML = "";
+    const options = dataOptions[editingSelect];
+    if(!options) return;
+
+    // Trier alphabétiquement
+    let sortedOpts;
+    if(editingSelect === "entreprise" || editingSelect === "categorie") {
+      sortedOpts = [...options].sort((a,b) => a.label.localeCompare(b.label, 'fr', { sensitivity: 'base' }));
+    } else {
+      sortedOpts = [...options].sort((a,b) => a.localeCompare(b, 'fr', { sensitivity: 'base' }));
+    }
+
+    sortedOpts.forEach((opt, idx) => {
+      const div = document.createElement("div");
+      div.className = "optionItem";
+
+      const labelSpan = document.createElement("span");
+      labelSpan.className = "optionLabel";
+      labelSpan.textContent = (editingSelect === "entreprise" || editingSelect === "categorie") ? opt.label : opt;
+      if(isInitialOption(editingSelect, idx)) labelSpan.classList.add("initial");
+
+      div.appendChild(labelSpan);
+
+      if(editingSelect === "entreprise" || editingSelect === "categorie") {
+        const abbrSpan = document.createElement("span");
+        abbrSpan.className = "optionAbbr";
+        abbrSpan.textContent = opt.abbr;
+        if(isInitialOption(editingSelect, idx)) abbrSpan.classList.add("initial");
+        div.appendChild(abbrSpan);
+      }
+
+      // Actions éditer/supprimer
+      const actionsDiv = document.createElement("div");
+      actionsDiv.className = "optionActions";
+
+      const btnEdit = document.createElement("button");
+      btnEdit.title = "Modifier";
+      btnEdit.innerHTML = "✎";
+      btnEdit.onclick = () => openEditOption(idx);
+      if(isInitialOption(editingSelect, idx)) btnEdit.disabled = true;
+
+      const btnDelete = document.createElement("button");
+      btnDelete.title = "Supprimer";
+      btnDelete.innerHTML = "✕";
+      btnDelete.onclick = () => deleteOption(idx);
+
+      actionsDiv.appendChild(btnEdit);
+      actionsDiv.appendChild(btnDelete);
+
+      div.appendChild(actionsDiv);
+      customOptionsList.appendChild(div);
+    });
+  }
+
+  // Vérifie si option est d'origine (non modifiable/supprimable)
+  function isInitialOption(selectKey, idx) {
+    return idx < initialOptions[selectKey].length;
+  }
+
+  // Edition option : charger dans modal option pour modifier
+  function openEditOption(idx) {
+    editingOptionIndex = idx;
+    modalTitle.textContent = `Modifier option dans "${capitalize(editingSelect)}"`;
+    if(editingSelect === "entreprise" || editingSelect === "categorie") {
+      inputOptionLabel.value = dataOptions[editingSelect][idx].label;
+      inputOptionAbbr.value = dataOptions[editingSelect][idx].abbr;
+      abbrContainer.style.display = "block";
+    } else {
+      inputOptionLabel.value = dataOptions[editingSelect][idx];
+      inputOptionAbbr.value = "";
+      abbrContainer.style.display = "none";
+    }
+    modalOption.style.display = "flex";
+    inputOptionLabel.focus();
+  }
+
+  // Supprimer option
+  function deleteOption(idx) {
+    if(confirm("Confirmer la suppression de cette option ?")) {
+      dataOptions[editingSelect].splice(idx, 1);
+      fillSelects();
+      renderCustomOptionsList();
+      generateNomenclature();
+    }
+  }
+
+  // Sauvegarder option ajoutée/modifiée
+  formOption.addEventListener("submit", e => {
+    e.preventDefault();
+    const label = inputOptionLabel.value.trim();
+    const abbr = inputOptionAbbr.value.trim().toUpperCase();
+
+    if(!label) {
+      alert("Le nom complet est requis.");
+      return;
+    }
+    if((editingSelect === "entreprise" || editingSelect === "categorie") && (!abbr || abbr.length < 1 || abbr.length > 10)) {
+      alert("L'abréviation est requise (1 à 10 caractères, majuscules ou chiffres).");
+      return;
+    }
+
+    // Si ajout
+    if(editingOptionIndex === null) {
+      if(editingSelect === "entreprise" || editingSelect === "categorie") {
+        dataOptions[editingSelect].push({ label, abbr });
+      } else {
+        dataOptions[editingSelect].push(label);
+      }
+    } else {
+      // Modification
+      if(editingSelect === "entreprise" || editingSelect === "categorie") {
+        dataOptions[editingSelect][editingOptionIndex] = { label, abbr };
+      } else {
+        dataOptions[editingSelect][editingOptionIndex] = label;
+      }
+    }
+    fillSelects();
+    closeModal();
+    generateNomenclature();
+  });
+
+  // Annuler modal
+  modalOption.querySelector(".cancelBtn").addEventListener("click", () => {
+    closeModal();
+  });
+
+  btnCloseEdit.addEventListener("click", () => {
+    closeModal();
+  });
+
+  // Gestion boutons Ajouter et Modifier dans chaque selectContainer
+  document.querySelectorAll(".btnAdd").forEach(btn => {
+    btn.addEventListener("click", e => {
+      const key = e.target.closest(".selectContainer").id.replace("Container", "");
+      openModalAddOption(key);
+    });
+  });
+  document.querySelectorAll(".btnEdit").forEach(btn => {
+    btn.addEventListener("click", e => {
+      const key = e.target.closest(".selectContainer").id.replace("Container", "");
+      openModalEditOptions(key);
+    });
+  });
+
+  // Événements
+  document.getElementById("copyBtn").addEventListener("click", copyToClipboard);
+  document.getElementById("resetBtn").addEventListener("click", resetForm);
+
+  userEl.addEventListener("input", () => {
+    if(!validateUserInput(userEl.value)) {
+      userErrorEl.style.display = "block";
+    } else {
+      userErrorEl.style.display = "none";
+    }
+    generateNomenclature();
+  });
+
+  // Capitalize fonction
+  function capitalize(str) {
+    return str.charAt(0).toUpperCase() + str.slice(1);
+  }
+
+  // Initialisation
+  fillSelects();
+  showResult("Aperçu nomenclature...", false);
+
+  // Génération automatique à chaque changement select
+  Object.values(selects).forEach(sel => {
+    sel.addEventListener("change", generateNomenclature);
+  });
+
+})();
+</script>
+
+</body>
+</html>
